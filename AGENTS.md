@@ -11,7 +11,8 @@ architectural integrity > complexity and style.
 - Build and behavioral checks: `npm run build`, `npm test`, or `npm run check`.
 - Browser tests require Playwright Chromium; install with
   `npx playwright install chromium`.
-- Set `PORTRAITUNE_CORE_DIR` to run canonical core-schema compatibility tests.
+- Core-backed schema and browser tests require Python 3.12 and `uv`; set
+  `PORTRAITUNE_CORE_DIR` to a compatible core checkout.
 - Runtime API is the versioned loopback core at `127.0.0.1:8765`.
 - Update this section whenever setup, test, lint or build commands change.
 
