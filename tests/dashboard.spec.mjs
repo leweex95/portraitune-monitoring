@@ -79,6 +79,18 @@ const dashboard = {
     output_tokens: null,
     cost_usd: null,
     evidence_status: "provisional",
+  }, {
+    provider: "gemini",
+    requested_model: "fixture-evaluator",
+    served_models: [],
+    executions: 2,
+    failures: 1,
+    reliability: 0.5,
+    latency_ms_mean: null,
+    input_tokens: null,
+    output_tokens: null,
+    cost_usd: null,
+    evidence_status: "provisional",
   }],
   executions: [{
     execution_id: "fixture-execution",
@@ -90,6 +102,16 @@ const dashboard = {
     task_count: 1,
     completed_count: 1,
     error_code: null,
+  }, {
+    execution_id: "failed-fixture-execution",
+    status: "failed",
+    operation: "edit",
+    provider: "gemini",
+    requested_model: "fixture-evaluator",
+    created_at: "2026-01-01T00:00:02Z",
+    task_count: 1,
+    completed_count: 0,
+    error_code: "timeout",
   }],
   experiments: [{
     experiment_id: "fixture-experiment",
@@ -119,7 +141,25 @@ const dashboard = {
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   }],
-  promotion_history: [],
+  promotion_history: [{
+    schema_version: "1.0",
+    event_id: "fixture-promotion-event",
+    created_at: "2026-01-01T00:00:03Z",
+    action: "promote",
+    configuration_id: "challenger",
+    previous_configuration_id: "champion",
+    approved_by: "fixture-reviewer",
+    experiment_id: "fixture-experiment",
+  }, {
+    schema_version: "1.0",
+    event_id: "fixture-rollback-event",
+    created_at: "2026-01-01T00:00:04Z",
+    action: "rollback",
+    configuration_id: "champion",
+    previous_configuration_id: "challenger",
+    approved_by: "fixture-reviewer",
+    experiment_id: "fixture-experiment",
+  }],
   active_configuration_id: null,
 };
 
@@ -189,8 +229,16 @@ test("renders canonical monitoring evidence and keeps fixtures explicitly provis
   await expect(page.locator("#calibration-limitation")).toContainText("Fixture results validate calibration mechanics only");
   await expect(page.locator("#metric-grid .metric-card")).toHaveCount(15);
   await expect(page.locator("#metric-grid")).toContainText("provisional");
+  await expect(page.locator("#metric-grid")).toContainText("cost per accepted image");
+  await expect(page.locator("#metric-grid")).toContainText("provider reliability");
+  await expect(page.locator("#metric-grid")).toContainText("observed model drift");
+  await expect(page.locator("#provider-list")).toContainText("2 total · 1 failed");
+  await expect(page.locator("#execution-list")).toContainText("failed");
+  await expect(page.locator("#execution-list")).toContainText("timeout");
   await expect(page.locator("#experiment-list")).toContainText("insufficient evidence");
   await expect(page.locator("#experiment-list")).toContainText("Fixture evidence cannot authorize promotion.");
+  await expect(page.locator("#promotion-list")).toContainText("promote");
+  await expect(page.locator("#promotion-list")).toContainText("rollback");
   await expect(page.getByRole("button", { name: /promote/i })).toHaveCount(0);
   expect(requests).toEqual([
     "/api/v1/evaluation/dashboard",
