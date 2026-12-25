@@ -246,6 +246,46 @@ test("renders canonical monitoring evidence and keeps fixtures explicitly provis
   ]);
 });
 
+test("renders the compatible core fixture API with no stored evidence", async ({ page }) => {
+  await page.route("http://127.0.0.1:4174/", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const headers = response.headers();
+    headers["content-security-policy"] = headers["content-security-policy"].replace(
+      ":8765",
+      ":8767",
+    );
+    await route.fulfill({
+      response,
+      headers,
+      body: html.replace(
+        "http://127.0.0.1:8765/api/v1",
+        "http://127.0.0.1:8767/api/v1",
+      ),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toContainText("Connected");
+  await expect(page.locator("#fixture-warning")).toBeHidden();
+  await expect(page.locator("#sufficiency")).toHaveText("unavailable");
+  await expect(page.locator("#calibration-status")).toHaveText("unavailable");
+  await expect(page.locator("#manifest-list")).toContainText(
+    "No benchmark manifests are registered.",
+  );
+  await expect(page.locator("#metric-grid .metric-card")).toHaveCount(15);
+  await expect(page.locator("#metric-grid")).toContainText("Unavailable");
+  await expect(page.locator("#provider-list")).toContainText(
+    "No provider executions are recorded.",
+  );
+  await expect(page.locator("#execution-list")).toContainText(
+    "No recent executions are recorded.",
+  );
+  await expect(page.locator("#experiment-list")).toContainText(
+    "No experiments are registered.",
+  );
+});
+
 test("shows loading and explicit empty-evidence states", async ({ page }) => {
   let releaseDashboard;
   const dashboardGate = new Promise((resolve) => {
