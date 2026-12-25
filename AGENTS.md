@@ -7,9 +7,12 @@ architectural integrity > complexity and style.
 ## Commands
 - CI: `.github/workflows/ci.yml`
 - Governance: reusable workflow from `leweex95/portraitune`.
-- Product tooling is not initialized.
-- The first implementation PR must establish executable tests and wire
-  them into CI. Governance checks alone do not verify product behavior.
+- Development: Node.js 22, `npm ci`, then `npm run dev`.
+- Build and behavioral checks: `npm run build`, `npm test`, or `npm run check`.
+- Browser tests require Playwright Chromium; install with
+  `npx playwright install chromium`.
+- Set `PORTRAITUNE_CORE_DIR` to run canonical core-schema compatibility tests.
+- Runtime API is the versioned loopback core at `127.0.0.1:8765`.
 - Update this section whenever setup, test, lint or build commands change.
 
 ## Architecture and context

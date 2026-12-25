@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="portraitune-api" content="http://127.0.0.1:8765/api/v1">
+    <meta name="theme-color" content="#111a24">
+    <title>Portraitune — Monitoring</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="Portraitune monitoring home">portraitune<span>.</span></a>
+      <div class="top-actions">
+        <p class="local-badge"><span aria-hidden="true">●</span> Local operations</p>
+        <button id="refresh-button" class="button button-quiet" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Operational evidence</p>
+        <h1 id="page-title">Evaluation &amp; monitoring</h1>
+        <p class="lede">
+          Review benchmark coverage, identity calibration, quality metrics,
+          provider health, and experiment evidence from the local core.
+          Calculations and evidence ownership stay in Portraitune core.
+        </p>
+        <p class="notice" id="api-status" role="status">Connecting to the local Portraitune core…</p>
+        <p class="notice notice-caution" id="fixture-warning" hidden>
+          Fixture-derived records are provisional mechanics checks only. They
+          cannot establish empirical quality, calibrate identity thresholds, or
+          authorize promotion.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="coverage-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 · Evidence boundaries</p>
+            <h2 id="coverage-title">Benchmark coverage</h2>
+          </div>
+          <span id="sufficiency" class="status-pill">Unavailable</span>
+        </div>
+        <dl id="coverage-grid" class="coverage-grid"></dl>
+        <h3>Evidence still needed</h3>
+        <ul id="missing-evidence" class="missing-evidence"></ul>
+        <div id="manifest-list" class="manifest-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="calibration-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">02 · Fail-closed identity checks</p>
+            <h2 id="calibration-title">Calibration</h2>
+          </div>
+          <span id="calibration-status" class="status-pill">Unavailable</span>
+        </div>
+        <p id="calibration-limitation" class="notice notice-caution"></p>
+        <dl id="calibration-grid" class="coverage-grid"></dl>
+      </section>
+
+      <section class="panel" aria-labelledby="metrics-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">03 · Definitions from core</p>
+            <h2 id="metrics-title">Evaluation metrics</h2>
+          </div>
+        </div>
+        <div id="metric-grid" class="metric-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="provider-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">04 · Provider operations</p>
+            <h2 id="provider-title">Provider health</h2>
+          </div>
+        </div>
+        <div id="provider-list" class="table-wrap"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="execution-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">05 · Recent activity</p>
+            <h2 id="execution-title">Execution history</h2>
+          </div>
+        </div>
+        <div id="execution-list" class="table-wrap"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="experiment-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">06 · Human-gated changes</p>
+            <h2 id="experiment-title">Experiments</h2>
+          </div>
+        </div>
+        <div id="experiment-list" class="experiment-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="promotion-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">07 · Audit trail</p>
+            <h2 id="promotion-title">Promotion history</h2>
+          </div>
+        </div>
+        <div id="promotion-list" class="table-wrap"></div>
+        <p class="hint">This dashboard does not promote or roll back configurations.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Local-only operational view. No photographs, prompts, or sensitive payloads are displayed.</p>
+    </footer>
+    <div id="announcements" class="sr-only" aria-live="polite"></div>
+  </body>
+</html>

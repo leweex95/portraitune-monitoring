@@ -14,3 +14,42 @@ jobs:
     uses: leweex95/portraitune/.github/workflows/governance.yml@74811ef72ca403449c297e38bb8cff71d10645bc
     with:
       governance_ref: 74811ef72ca403449c297e38bb8cff71d10645bc
+
+  behavioral:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact monitoring revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout compatible core revision
+        uses: actions/checkout@v4
+        with:
+          repository: leweex95/portraitune
+          ref: 887d12bb4bde374f6d2dfee42bd2f7943f650af0
+          path: core
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked monitoring dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build and verify monitoring/core contract compatibility
+        run: npm run check
+        env:
+          CI: "true"
+          PORTRAITUNE_CORE_DIR: ${{ github.workspace }}/core
+
+      - name: Audit monitoring dependencies
+        run: npm audit
