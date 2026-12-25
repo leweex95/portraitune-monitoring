@@ -16,6 +16,15 @@ architectural integrity > complexity and style.
 - Runtime API is the versioned loopback core at `127.0.0.1:8765`.
 - Update this section whenever setup, test, lint or build commands change.
 
+## Code navigation
+- Use Graphify for architectural, dependency and impact-analysis queries.
+- Prefer scoped graph queries over exhaustive repository scans.
+- Refresh stale graphs incrementally before relying on them.
+- Verify graph findings against relevant source files.
+- Never load the complete graph or report unnecessarily.
+- Never commit generated graph artifacts.
+- Fall back to targeted source searches when Graphify is unavailable.
+
 ## Architecture and context
 - Read `docs/ARCHITECTURE.md` before implementation.
 - Use targeted searches; load only task-relevant context.
@@ -29,6 +38,20 @@ architectural integrity > complexity and style.
   versioning and compatibility tests in the core repository.
 - Frontend architecture documents reference these contracts without
   duplicating their definitions.
+
+## Source organization
+- Organize implementation by cohesive business domain.
+- Follow the canonical architecture and dependency boundaries.
+- Extend existing modules before introducing new modules.
+- Search for equivalent functionality before implementing new code.
+- Maintain one canonical implementation per responsibility.
+- Avoid generic utils, helpers, common and misc dumping grounds.
+- Never commit one-time debugging or migration scripts.
+- Keep temporary diagnostics outside repository directories.
+- Remove superseded implementations and temporary instrumentation.
+- Create new domains only when justified by distinct responsibilities.
+- Do not create empty packages or speculative directory structures.
+- Resolve structural CI violations without artificial code fragmentation.
 
 ## Security and privacy
 - Never commit credentials, private photographs or personal data.
