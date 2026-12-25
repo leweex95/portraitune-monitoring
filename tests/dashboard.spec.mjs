@@ -123,6 +123,38 @@ const dashboard = {
   active_configuration_id: null,
 };
 
+const emptyDashboard = {
+  ...dashboard,
+  coverage: {
+    ...dashboard.coverage,
+    manifests: 0,
+    samples: 0,
+    calibration_subjects: 0,
+    fixture_generations: 0,
+    reviewed_subjects: 0,
+    evidence_sufficiency: "unavailable",
+    missing_evidence: ["No benchmark evidence has been registered."],
+  },
+  calibration: {
+    ...dashboard.calibration,
+    status: "unavailable",
+    limitation: "No calibration evidence is available.",
+  },
+  metrics: metrics.map((metric) => ({
+    ...metric,
+    value: null,
+    status: "unavailable",
+    denominator: 0,
+    observations: 0,
+    subjects: 0,
+    limitation: "No qualifying evidence is recorded.",
+  })),
+  providers: [],
+  executions: [],
+  experiments: [],
+  promotion_history: [],
+};
+
 test("renders canonical monitoring evidence and keeps fixtures explicitly provisional", async ({ page }) => {
   const requests = [];
   await page.route("http://127.0.0.1:8765/api/v1/**", async (route) => {
@@ -164,4 +196,75 @@ test("renders canonical monitoring evidence and keeps fixtures explicitly provis
     "/api/v1/evaluation/dashboard",
     "/api/v1/evaluation/manifests",
   ]);
+});
+
+test("shows loading and explicit empty-evidence states", async ({ page }) => {
+  let releaseDashboard;
+  const dashboardGate = new Promise((resolve) => {
+    releaseDashboard = resolve;
+  });
+  await page.route("http://127.0.0.1:8765/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/v1/evaluation/dashboard") {
+      await dashboardGate;
+      await route.fulfill({ json: emptyDashboard });
+    } else if (url.pathname === "/api/v1/evaluation/manifests") {
+      await route.fulfill({ json: { schema_version: "1.0", manifests: [] } });
+    } else {
+      await route.fulfill({ status: 404, json: { message: "Not found" } });
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toHaveText("Loading evaluation dashboard…");
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeDisabled();
+  releaseDashboard();
+  await expect(page.locator("#api-status")).toContainText("Connected");
+  await expect(page.locator("#fixture-warning")).toBeHidden();
+  await expect(page.locator("#sufficiency")).toHaveText("unavailable");
+  await expect(page.locator("#calibration-status")).toHaveText("unavailable");
+  await expect(page.locator("#missing-evidence")).toContainText(
+    "No benchmark evidence has been registered.",
+  );
+  await expect(page.locator("#manifest-list")).toContainText(
+    "No benchmark manifests are registered.",
+  );
+  await expect(page.locator("#provider-list")).toContainText(
+    "No provider executions are recorded.",
+  );
+  await expect(page.locator("#execution-list")).toContainText(
+    "No recent executions are recorded.",
+  );
+  await expect(page.locator("#experiment-list")).toContainText(
+    "No experiments are registered.",
+  );
+  await expect(page.locator("#promotion-list")).toContainText(
+    "No promotion or rollback events are recorded.",
+  );
+  await expect(page.locator("#metric-grid")).toContainText("Unavailable");
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+});
+
+test("shows core errors and leaves refresh available", async ({ page }) => {
+  await page.route("http://127.0.0.1:8765/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/v1/evaluation/dashboard") {
+      await route.fulfill({
+        status: 503,
+        json: { message: "core unavailable" },
+      });
+    } else {
+      await route.fulfill({ json: { schema_version: "1.0", manifests: [] } });
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toHaveText(
+    "Dashboard unavailable: core unavailable",
+  );
+  await expect(page.locator("#api-status")).toHaveClass(/notice-caution/);
+  await expect(page.locator("#announcements")).toHaveText(
+    "Monitoring dashboard refresh failed.",
+  );
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
 });
