@@ -79,6 +79,18 @@ const dashboard = {
     output_tokens: null,
     cost_usd: null,
     evidence_status: "provisional",
+  }, {
+    provider: "gemini",
+    requested_model: "fixture-evaluator",
+    served_models: [],
+    executions: 2,
+    failures: 1,
+    reliability: 0.5,
+    latency_ms_mean: null,
+    input_tokens: null,
+    output_tokens: null,
+    cost_usd: null,
+    evidence_status: "provisional",
   }],
   executions: [{
     execution_id: "fixture-execution",
@@ -90,6 +102,16 @@ const dashboard = {
     task_count: 1,
     completed_count: 1,
     error_code: null,
+  }, {
+    execution_id: "failed-fixture-execution",
+    status: "failed",
+    operation: "edit",
+    provider: "gemini",
+    requested_model: "fixture-evaluator",
+    created_at: "2026-01-01T00:00:02Z",
+    task_count: 1,
+    completed_count: 0,
+    error_code: "timeout",
   }],
   experiments: [{
     experiment_id: "fixture-experiment",
@@ -119,8 +141,58 @@ const dashboard = {
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   }],
-  promotion_history: [],
+  promotion_history: [{
+    schema_version: "1.0",
+    event_id: "fixture-promotion-event",
+    created_at: "2026-01-01T00:00:03Z",
+    action: "promote",
+    configuration_id: "challenger",
+    previous_configuration_id: "champion",
+    approved_by: "fixture-reviewer",
+    experiment_id: "fixture-experiment",
+  }, {
+    schema_version: "1.0",
+    event_id: "fixture-rollback-event",
+    created_at: "2026-01-01T00:00:04Z",
+    action: "rollback",
+    configuration_id: "champion",
+    previous_configuration_id: "challenger",
+    approved_by: "fixture-reviewer",
+    experiment_id: "fixture-experiment",
+  }],
   active_configuration_id: null,
+};
+
+const emptyDashboard = {
+  ...dashboard,
+  coverage: {
+    ...dashboard.coverage,
+    manifests: 0,
+    samples: 0,
+    calibration_subjects: 0,
+    fixture_generations: 0,
+    reviewed_subjects: 0,
+    evidence_sufficiency: "unavailable",
+    missing_evidence: ["No benchmark evidence has been registered."],
+  },
+  calibration: {
+    ...dashboard.calibration,
+    status: "unavailable",
+    limitation: "No calibration evidence is available.",
+  },
+  metrics: metrics.map((metric) => ({
+    ...metric,
+    value: null,
+    status: "unavailable",
+    denominator: 0,
+    observations: 0,
+    subjects: 0,
+    limitation: "No qualifying evidence is recorded.",
+  })),
+  providers: [],
+  executions: [],
+  experiments: [],
+  promotion_history: [],
 };
 
 test("renders canonical monitoring evidence and keeps fixtures explicitly provisional", async ({ page }) => {
@@ -157,11 +229,130 @@ test("renders canonical monitoring evidence and keeps fixtures explicitly provis
   await expect(page.locator("#calibration-limitation")).toContainText("Fixture results validate calibration mechanics only");
   await expect(page.locator("#metric-grid .metric-card")).toHaveCount(15);
   await expect(page.locator("#metric-grid")).toContainText("provisional");
+  await expect(page.locator("#metric-grid")).toContainText("cost per accepted image");
+  await expect(page.locator("#metric-grid")).toContainText("provider reliability");
+  await expect(page.locator("#metric-grid")).toContainText("observed model drift");
+  await expect(page.locator("#provider-list")).toContainText("2 total · 1 failed");
+  await expect(page.locator("#execution-list")).toContainText("failed");
+  await expect(page.locator("#execution-list")).toContainText("timeout");
   await expect(page.locator("#experiment-list")).toContainText("insufficient evidence");
   await expect(page.locator("#experiment-list")).toContainText("Fixture evidence cannot authorize promotion.");
+  await expect(page.locator("#promotion-list")).toContainText("promote");
+  await expect(page.locator("#promotion-list")).toContainText("rollback");
   await expect(page.getByRole("button", { name: /promote/i })).toHaveCount(0);
   expect(requests).toEqual([
     "/api/v1/evaluation/dashboard",
     "/api/v1/evaluation/manifests",
   ]);
+});
+
+test("renders the compatible core fixture API with no stored evidence", async ({ page }) => {
+  await page.route("http://127.0.0.1:4174/", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const headers = response.headers();
+    headers["content-security-policy"] = headers["content-security-policy"].replace(
+      ":8765",
+      ":8767",
+    );
+    await route.fulfill({
+      response,
+      headers,
+      body: html.replace(
+        "http://127.0.0.1:8765/api/v1",
+        "http://127.0.0.1:8767/api/v1",
+      ),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toContainText("Connected");
+  await expect(page.locator("#fixture-warning")).toBeHidden();
+  await expect(page.locator("#sufficiency")).toHaveText("unavailable");
+  await expect(page.locator("#calibration-status")).toHaveText("unavailable");
+  await expect(page.locator("#manifest-list")).toContainText(
+    "No benchmark manifests are registered.",
+  );
+  await expect(page.locator("#metric-grid .metric-card")).toHaveCount(15);
+  await expect(page.locator("#metric-grid")).toContainText("Unavailable");
+  await expect(page.locator("#provider-list")).toContainText(
+    "No provider executions are recorded.",
+  );
+  await expect(page.locator("#execution-list")).toContainText(
+    "No recent executions are recorded.",
+  );
+  await expect(page.locator("#experiment-list")).toContainText(
+    "No experiments are registered.",
+  );
+});
+
+test("shows loading and explicit empty-evidence states", async ({ page }) => {
+  let releaseDashboard;
+  const dashboardGate = new Promise((resolve) => {
+    releaseDashboard = resolve;
+  });
+  await page.route("http://127.0.0.1:8765/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/v1/evaluation/dashboard") {
+      await dashboardGate;
+      await route.fulfill({ json: emptyDashboard });
+    } else if (url.pathname === "/api/v1/evaluation/manifests") {
+      await route.fulfill({ json: { schema_version: "1.0", manifests: [] } });
+    } else {
+      await route.fulfill({ status: 404, json: { message: "Not found" } });
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toHaveText("Loading evaluation dashboard…");
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeDisabled();
+  releaseDashboard();
+  await expect(page.locator("#api-status")).toContainText("Connected");
+  await expect(page.locator("#fixture-warning")).toBeHidden();
+  await expect(page.locator("#sufficiency")).toHaveText("unavailable");
+  await expect(page.locator("#calibration-status")).toHaveText("unavailable");
+  await expect(page.locator("#missing-evidence")).toContainText(
+    "No benchmark evidence has been registered.",
+  );
+  await expect(page.locator("#manifest-list")).toContainText(
+    "No benchmark manifests are registered.",
+  );
+  await expect(page.locator("#provider-list")).toContainText(
+    "No provider executions are recorded.",
+  );
+  await expect(page.locator("#execution-list")).toContainText(
+    "No recent executions are recorded.",
+  );
+  await expect(page.locator("#experiment-list")).toContainText(
+    "No experiments are registered.",
+  );
+  await expect(page.locator("#promotion-list")).toContainText(
+    "No promotion or rollback events are recorded.",
+  );
+  await expect(page.locator("#metric-grid")).toContainText("Unavailable");
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+});
+
+test("shows core errors and leaves refresh available", async ({ page }) => {
+  await page.route("http://127.0.0.1:8765/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/v1/evaluation/dashboard") {
+      await route.fulfill({
+        status: 503,
+        json: { message: "core unavailable" },
+      });
+    } else {
+      await route.fulfill({ json: { schema_version: "1.0", manifests: [] } });
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#api-status")).toHaveText(
+    "Dashboard unavailable: core unavailable",
+  );
+  await expect(page.locator("#api-status")).toHaveClass(/notice-caution/);
+  await expect(page.locator("#announcements")).toHaveText(
+    "Monitoring dashboard refresh failed.",
+  );
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
 });

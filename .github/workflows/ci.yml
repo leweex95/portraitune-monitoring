@@ -34,6 +34,15 @@ jobs:
           path: core
           persist-credentials: false
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install locked core fixture dependencies
+        run: uv sync --frozen --no-dev --project core
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
